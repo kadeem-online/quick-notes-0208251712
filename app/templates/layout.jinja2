@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>
+    {{ title if title else "QuickNotes" }}
+  </title>
+
+  {# header scripts #}
+  {% block headerScripts %}
+
+  {# load src/style.css #}
+  {{ load_vite_asset('src/style.css', asset_type=ViteAssetType.CSS) }}
+  {% endblock headerScripts %}
+</head>
+
+<body>
+  {# content goes here #}
+  {% block content %}
+  {% endblock content %}
+
+  {# end of page scripts #}
+  {# load Vite dev client if in development mode #}
+  {% if is_development %}
+  <script type="module" src="{{ config['VITE_DEV_URL'] }}/@vite/client"></script>
+  {% endif %}
+
+  {# load src/main.ts #}
+  {{ load_vite_asset('src/main.ts') }}
+
+  {% block footerScripts %}
+
+  {% endblock footerScripts %}
+</body>
+
+</html>
