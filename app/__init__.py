@@ -8,8 +8,10 @@ from jinja2 import ChainableUndefined
 from dotenv import load_dotenv
 
 # local application imports
+import app.extensions as Extensions
 from app.utilities.functions import (
-    ViteAssetType, is_development, load_vite_asset)
+    ViteAssetType, is_development, load_vite_asset
+)
 
 
 # load the environment configuration
@@ -56,6 +58,16 @@ def create_app(is_testing: bool = False, config: dict = None):
             app.config.update(config)
     except Exception as e:
         app.logger.error(f"Error loading custom configuration: {e}")
+
+    # Create the instance folder if it does not exist
+    try:
+        os.makedirs(app.instance_path, exist_ok=True)
+    except OSError as e:
+        pass
+
+    # initialize extensions
+    Extensions.db.init_app(app)
+    Extensions.migrate.init_app(app, Extensions.db)
 
     # fallback for undefined variables in Jinja templates
     app.jinja_options["undefined"] = ChainableUndefined
