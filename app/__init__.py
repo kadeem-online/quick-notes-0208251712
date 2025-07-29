@@ -10,6 +10,7 @@ from dotenv import load_dotenv
 # local application imports
 import app.extensions as Extensions
 import app.models as Models
+import app.routes as Routes
 from app.utilities.functions import (
     ViteAssetType, is_development, load_vite_asset
 )
@@ -84,6 +85,9 @@ def create_app(is_testing: bool = False, config: dict = None):
         Render the index page.
         """
         return render_template('index.jinja2')
+
+    # register routes
+    app.register_blueprint(Routes.Auth.blueprint)
 
     return app
 
