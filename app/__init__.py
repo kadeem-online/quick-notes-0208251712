@@ -9,6 +9,7 @@ from dotenv import load_dotenv
 
 # local application imports
 import app.extensions as Extensions
+import app.models as Models
 from app.utilities.functions import (
     ViteAssetType, is_development, load_vite_asset
 )
