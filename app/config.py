@@ -20,6 +20,11 @@ class DefaultConfig:
     VITE_MANIFEST_PATH = "app/static/dist/.vite/manifest.json"
     VITE_DEV_URL = os.getenv('VITE_DEV_URL', "http://localhost:5173")
 
+    # SQLAlchemy settings
+    SQLALCHEMY_DATABASE_URI = os.getenv(
+        'DATABASE_URL', 'sqlite:///quicknotes.db'
+    )
+
 
 class DevelopmentConfig(DefaultConfig):
     """
