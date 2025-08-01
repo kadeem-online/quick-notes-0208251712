@@ -181,12 +181,13 @@ def is_valid_username(name: str, is_registered: bool = False) -> Tuple[bool, str
         return False, ERROR_LIST['consecutive_underscore']
 
     # Final Check: Uniqueness
-    # TODO: disable check if is_registered is True
     with current_app.app_context():
         stmt = select(User).where(User.username == name)
         result = db.session.execute(statement=stmt).scalar_one_or_none()
 
-        if result is not None:
+        # Return false if there is an existing User with the username, and an unsused
+        # username is required (is_registered == False)
+        if result is not None and is_registered == False:
             return False, ERROR_LIST['unique']
 
     # Default if no issues are detected
