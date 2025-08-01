@@ -3,7 +3,7 @@ import os
 import logging
 
 # third-party imports
-from flask import (Flask, render_template)
+from flask import (Flask, current_app, render_template)
 from jinja2 import ChainableUndefined
 from dotenv import load_dotenv
 
@@ -70,6 +70,13 @@ def create_app(is_testing: bool = False, config: dict = None):
     # initialize extensions
     Extensions.db.init_app(app)
     Extensions.migrate.init_app(app, Extensions.db)
+    Extensions.login_manager.init_app(app)
+
+    # Register the user loader for the login manager
+    @Extensions.login_manager.user_loader
+    def load_user(user_id):
+        with current_app.app_context():
+            return Models.User.query.get(user_id)
 
     # fallback for undefined variables in Jinja templates
     app.jinja_options["undefined"] = ChainableUndefined
