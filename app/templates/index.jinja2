@@ -4,6 +4,21 @@
 
 <section id="home-section" class="md:container mx-auto px-5">
   <div class="wrapper">
+    {# DEBUG: Only show if logged in #}
+    {% if current_user.is_authenticated %}
+    <div class="p-2 m-2 flex flex-row gap-2 justify-between items-center bg-gray-200 rounded">
+      <p class="text-slate-600 font-medium">Welcome {{current_user.username}}</p>
+      <form action="{{ url_for('auth.logout') }}" method="post">
+        <input type="submit" class="bg-blue-800 text-white font-medium p-2" value="Sign Out" />
+      </form>
+    </div>
+    {% else %}
+    <div class="p-2 m-2 flex flex-row gap-2 justify-end items-center bg-gray-200 rounded">
+      <a href="{{ url_for('auth.login') }}" class="bg-blue-800 text-white font-medium p-2">Login</a>
+      <a href="{{ url_for('auth.register') }}" class="bg-blue-800 text-white font-medium p-2">Sign Up</a>
+    </div>
+    {% endif %}
+
     <h1 class="text-2xl font-bold text-slate-800">Welcome to Quick Notes</h1>
 
     <p class="leading-7">Lorem ipsum dolor sit amet consectetur adipisicing elit. Laborum voluptatum numquam possimus
@@ -12,6 +27,7 @@
       perspiciatis quibusdam sapiente at, magni, unde veritatis repudiandae assumenda cum harum quam esse sequi iure!
       Veritatis cumque facilis repellendus?</p>
   </div>
+
 </section>
 {% endblock content %}
 
