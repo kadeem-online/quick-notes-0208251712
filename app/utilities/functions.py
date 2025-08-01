@@ -11,8 +11,9 @@ from enum import Enum
 
 # third-party imports
 from flask import (current_app, url_for)
+from flask_login import (login_user)
 from sqlalchemy import (select)
-from werkzeug.security import generate_password_hash
+from werkzeug.security import (generate_password_hash, check_password_hash)
 
 # local application imports
 from app.extensions import db
@@ -284,3 +285,70 @@ def register_new_user(username: str, password: str) -> Tuple[bool, str]:
 
     # Default: Return successful if no issues encountered
     return True, "User has been registered."
+
+
+def authenticate_user(username: str, password: str) -> Tuple[bool, str]:
+    """
+    Authenticates the user using the passed credential, and authorizes the login
+    session.
+
+    args:
+        username (str) - The username of the user.
+        password (str) - The password of the user.
+
+    returns:
+        Tuple[bool, str]
+            A tuple containing:
+                - bool: True on successful authentication and login, False otherwise
+                - str: Success message if authorized and logged in, Error message
+                    on unsuccessful login
+    """
+    # Function Variables
+    ERROR_LIST: dict = {
+        "invalid_credentials": "Invalid username and|or password!",
+        "server_error": "Login failed. Please try again later.",
+        "suspended": "Your account is currently suspended. Contact support for assistance.",
+    }
+
+    # Handle server errors
+    try:
+        # Validate Username
+        is_valid, _ = is_valid_username(name=username, is_registered=True)
+        if not is_valid:
+            return False, ERROR_LIST['invalid_credentials']
+
+        with current_app.app_context():
+            # Get the user from the database
+            stmt = select(User).where(User.username == username)
+            existing_user = db.session.execute(
+                statement=stmt).scalar_one_or_none()
+
+            # handle unregistered user
+            if existing_user is None:
+                return False, ERROR_LIST['invalid_credentials']
+
+            # Verify password
+            is_valid_credentials = check_password_hash(
+                existing_user.hashed_password,
+                password=password
+            )
+            if not is_valid_credentials:
+                return False, ERROR_LIST['invalid_credentials']
+
+            # login the user
+            is_logged_in: bool = login_user(existing_user)
+            if not is_logged_in:
+                return False, ERROR_LIST['suspended']
+
+    except Exception as e:
+        message = f"FAILED LOGIN: {e}"
+        current_app.logger.error(message)
+
+        # DEBUG: development error message
+        if is_development():
+            return False, f"{ERROR_LIST['server_error']}: {e}"
+
+        return False, ERROR_LIST['server_error']
+
+    # Default to this on successful user login
+    return True, "User logged in successfully"
