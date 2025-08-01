@@ -5,11 +5,18 @@ Contains utility functions for the application.
 # standard library imports
 import json
 import os
-from typing import Union
+import re
+from typing import Union, Tuple
 from enum import Enum
 
 # third-party imports
 from flask import (current_app, url_for)
+from sqlalchemy import (select)
+from werkzeug.security import generate_password_hash
+
+# local application imports
+from app.extensions import db
+from app.models import User
 
 
 class ViteAssetType(Enum):
@@ -120,3 +127,159 @@ def load_vite_asset(
 
     # return the link or script tag
     return tag
+
+
+def is_valid_username(name: str, is_registered: bool = False) -> Tuple[bool, str]:
+    """
+    Validates the username based on policiies defined for the application.
+
+    args:
+        name (str) - The name to validate
+        is_registered (bool): Indicates if the username is for a registered user,
+            defaults to False.
+
+    returns:
+        Tuple[bool, str]
+            Tuple containing:
+                - bool: True if the username is valid, False otherwise.
+                - str: Message indicating validity or Error showing why it is invalid
+    """
+
+    # constants
+    MIN_LENGTH = 3
+    MAX_LENGTH = 20
+    ERROR_LIST: dict = {
+        "invalid_character": "Username can only contain letters (a-z, A-Z), numbers (0-9), and underscores (_).",
+        "length": f"Username must be between {MIN_LENGTH} and {MAX_LENGTH} characters long.",
+        "first_character": "Username must start with a letter (a-z, A-Z).",
+        "consecutive_underscore": "Username cannot contain consecutive underscores (__).",
+        "unique": "Username is already taken. Please choose another.",
+    }
+
+    # Check 1: whitespace around the username
+    if name.strip() != name:
+        error = "Username can only contain letters (a-z, A-Z), numbers (0-9), and underscores (_)."
+        return False, ERROR_LIST['invalid_character']
+
+    # Check 2: characters used
+    pattern = r'[^a-zA-Z0-9_]'
+    if re.search(pattern=pattern, string=name):
+        return False, ERROR_LIST['invalid_character']
+
+    # Check 3: length of the username
+    if len(name) < MIN_LENGTH or len(name) > MAX_LENGTH:
+        return False, ERROR_LIST['length']
+
+    # Check 4: can only start with letter
+    pattern = r"^[^a-zA-Z]"
+    if re.match(pattern=pattern, string=name):
+        return False, ERROR_LIST['first_character']
+
+    # Check 5: consecutive underscores
+    pattern = r"_{2,}"
+    if re.search(pattern=pattern, string=name):
+        return False, ERROR_LIST['consecutive_underscore']
+
+    # Final Check: Uniqueness
+    # TODO: disable check if is_registered is True
+    with current_app.app_context():
+        stmt = select(User).where(User.username == name)
+        result = db.session.execute(statement=stmt).scalar_one_or_none()
+
+        if result is not None:
+            return False, ERROR_LIST['unique']
+
+    # Default if no issues are detected
+    return True, "Username is valid."
+
+
+def is_valid_password(password: str) -> Tuple[bool, str]:
+    """
+    Checks if the password follows all set policies for passwords used in the
+    application
+
+    args:
+        password (str) - the password to being validated.
+
+    returns:
+        Tuple[bool, str]
+            The tuple contains:
+                - bool: The validity of the password, True if valid False if invalid
+                - str: A message confirming validity, or the reason the password
+                    has been invalidated.
+    """
+    # Constants
+    MIN_LENGTH = 8
+    MAX_LENGTH = 64
+    ERROR_LIST: dict = {
+        "length": f"Password must be between {MIN_LENGTH} and {MAX_LENGTH} characters long.",
+        "characters": "Password must contain at least one lowercase letter, one uppercase letter, a number and a special character."
+    }
+
+    # Check 1: Password length
+    if len(password) < MIN_LENGTH or len(password) > MAX_LENGTH:
+        return False, ERROR_LIST['length']
+
+    # Check 2: Required Characters
+    lowercase_pattern = r'[a-z]'
+    uppercase_pattern = r'[A-Z]'
+    specials_pattern = r'[!@#\$%\^\&\*\(\)\[\]\{\}\?\.\,\:\;]'
+    numbers_pattern = r'\d'
+    if (
+        not re.search(pattern=lowercase_pattern, string=password) or
+        not re.search(pattern=uppercase_pattern, string=password) or
+        not re.search(pattern=specials_pattern, string=password) or
+        not re.search(pattern=numbers_pattern, string=password)
+    ):
+        return False, ERROR_LIST['characters']
+
+    # Default: only executed if no validity check fails
+    return True, "Password is valid."
+
+
+def register_new_user(username: str, password: str) -> Tuple[bool, str]:
+    """
+    Attempts to register a new user in the application.
+
+    args:
+        username (str) - The username for the new user.
+        password (str) - The password for the new user.
+
+    returns Tuple[bool, str]
+        A tuple containing:
+            bool - Whether the user has been successfully registered. True if regisetered,
+                False if failed to register.
+            str - Success message if True, Error description if False.
+    """
+
+    # Check 1: validate username
+    is_valid, message = is_valid_username(name=username)
+    print(message)
+    if not is_valid:
+        return False, message
+
+    # Check 2: validate password
+    is_valid, message = is_valid_password(password=password)
+    if not is_valid:
+        return False, message
+
+    # Hash the password
+    hashed_password = generate_password_hash(
+        password=password, method="scrypt", salt_length=16)
+
+    # Attempt to register the User
+    try:
+        with current_app.app_context():
+            new_user = User(
+                username=username,
+                hashed_password=hashed_password
+            )
+
+            db.session.add(new_user)
+            db.session.commit()
+
+    except Exception as e:
+        return False, f"{e}"
+
+    # Default: Return successful if no issues encountered
+    return True, "User has been registered."
