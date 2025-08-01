@@ -4,8 +4,10 @@ place to import and manage all authentication-related routes for the application
 """
 
 # third-party imports
-from flask import (Blueprint, request, flash,
-                   redirect, render_template, url_for)
+from flask import (
+    Blueprint, request, flash, redirect, render_template, url_for
+)
+from flask_login import (login_required, logout_user)
 
 # local application imports
 from app.utilities.functions import (authenticate_user, register_new_user)
@@ -141,3 +143,20 @@ def login():
 
     # Handle GET method
     return render_template('auth/login.jinja2')
+
+
+@blueprint.route('/logout', methods=['POST'], strict_slashes=False)
+@login_required
+def logout():
+    """
+    This route handles logging out a user with an active session and terminating
+    the session.
+    """
+    # The redirect URL, default is the index page
+    next = url_for("index")
+
+    # logout the user
+    logout_user()
+
+    # redirect to next page
+    return redirect(next)
