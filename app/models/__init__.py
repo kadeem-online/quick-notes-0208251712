@@ -7,6 +7,7 @@ centralized place to import models for the application.
 from datetime import datetime
 
 # third-party imports
+from flask_login import UserMixin
 from sqlalchemy import (Integer, String, DateTime)
 from sqlalchemy.orm import (Mapped, mapped_column)
 
@@ -14,7 +15,7 @@ from sqlalchemy.orm import (Mapped, mapped_column)
 from app.extensions import db
 
 
-class User(db.Model):
+class User(db.Model, UserMixin):
     """
     User model for the application, represents the users table in the database.
     """
