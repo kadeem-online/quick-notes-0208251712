@@ -4,4 +4,40 @@
 {# insert content block #}
 {% block content %}
 <h1 class="text-2xl text-center">Registration Page</h1>
+
+{% with debug_messages = get_flashed_messages(category_filter=["debug_registration_message"]) %}
+{% if debug_messages %}
+<div id="debug_messages" class="bg-amber-400 p-2 rounded-md flex flex-col gap-2">
+  <ul class="">
+    {% for message in debug_messages %}
+    <li class="p-2 bg-amber-300 rounded">{{ message }}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+{% endwith %}
+
+<form action="{{ url_for('auth.register') }}" method="post">
+  <input type="hidden" name="form_name" value="user_registration_form">
+
+  <div class="form_group">
+    <label for="registration_username">Username:</label>
+    <input type="text" name="registration_username" id="registration_username" class="border border-gray-700">
+  </div>
+
+  <div class="form_group">
+    <label for="registration_password">Password:</label>
+    <input type="password" name="registration_password" id="registration_password" class="border border-gray-700">
+  </div>
+
+  <div class="form_group">
+    <label for="registration_password_confirmation">Confirm Password:</label>
+    <input type="password" name="registration_password_confirmation" id="registration_password_confirmation"
+      class="border border-gray-700">
+  </div>
+
+  <div class="form_group">
+    <input type="submit" value="Register" class="bg-blue-800 text-white font-medium p-2">
+  </div>
+</form>
 {% endblock content %}
