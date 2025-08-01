@@ -4,10 +4,11 @@ place to import and manage all authentication-related routes for the application
 """
 
 # third-party imports
-from flask import (Blueprint, request, flash, render_template)
+from flask import (Blueprint, request, flash,
+                   redirect, render_template, url_for)
 
 # local application imports
-from app.utilities.functions import register_new_user
+from app.utilities.functions import (authenticate_user, register_new_user)
 
 blueprint = Blueprint('auth', __name__)
 
@@ -78,3 +79,65 @@ def register():
         # TODO: Inform the user on a successful registration
         return render_template('auth/register.jinja2')
     return render_template('auth/register.jinja2')
+
+
+@blueprint.route('/login', methods=['GET', 'POST'])
+def login():
+    # Function Variables
+    DEBUG_MESSAGE_CATEGORY = "debug_login_message"
+
+    # Handle POST method
+    if request.method == "POST":
+        # Redirect URL
+        # TODO: find way to set next based on where the user was when redirected
+        # the login page, currently defaulting to the index page.
+        next = url_for("index")
+
+        # get the form fields
+        _form_name = request.form.get("form_name")
+        _username = request.form.get("login_username")
+        _password = request.form.get("login_password")
+
+        # GUARD: correct form is in use
+        if _form_name != "user_login_form":
+            # TODO: Handle wrong form submission
+            return render_template('auth/login.jinja2')
+
+        # GUARD: ensure all required fields are provided
+        if (
+            _username is None or
+            _password is None
+        ):
+            # TODO: Handle missing fields
+
+            # DEBUG: Flash missing fields message
+            flash(
+                message="Username and Password field must be provided.",
+                category=DEBUG_MESSAGE_CATEGORY
+            )
+
+            # return login page
+            return render_template('auth/login.jinja2')
+
+        # GUARD: authenticate the user
+        is_authenticated, message = authenticate_user(
+            username=_username,
+            password=_password
+        )
+        if not is_authenticated:
+            # TODO: Handle failed authentication
+
+            # DEBUG: Flash authentication error
+            flash(
+                message=message,
+                category=DEBUG_MESSAGE_CATEGORY
+            )
+
+            # return login page
+            return render_template('auth/login.jinja2')
+
+        # Default: All guards have passed redirect to next page
+        return redirect(next)
+
+    # Handle GET method
+    return render_template('auth/login.jinja2')
