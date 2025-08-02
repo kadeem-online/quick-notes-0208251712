@@ -5,3 +5,4 @@ place to import and manage all routes for the application.
 
 # local imports
 import app.routes.auth as Auth
+import app.routes.notes as Notes
