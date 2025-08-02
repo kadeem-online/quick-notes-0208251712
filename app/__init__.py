@@ -95,6 +95,7 @@ def create_app(is_testing: bool = False, config: dict = None):
 
     # register routes
     app.register_blueprint(Routes.Auth.blueprint)
+    app.register_blueprint(Routes.Notes.blueprint)
 
     return app
 
